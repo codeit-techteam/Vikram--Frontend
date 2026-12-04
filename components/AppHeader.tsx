@@ -27,7 +27,7 @@ import { layout } from '@constants/spacing';
 import { theme } from '@constants/theme';
 import { useCartStore } from '@store/cartStore';
 import { useNotificationStore } from '@store/notificationStore';
-import { safeGoBack } from '@utils/navigation';
+import { openCart, safeGoBack } from '@utils/navigation';
 
 export interface AppHeaderProps {
   showBack?: boolean;
@@ -156,7 +156,7 @@ function AppHeaderComponent({
           {showCart ? (
             <IconButton
               accessibilityLabel="Cart"
-              onPress={() => router.push('/cart')}>
+              onPress={openCart}>
               <Animated.View style={cartIconStyle}>
                 <AppIcon name="cart" size={ICON_SIZE.header} color={theme.textPrimary} />
               </Animated.View>

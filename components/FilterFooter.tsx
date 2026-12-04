@@ -7,7 +7,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSystemBottomInset } from '@hooks/useSystemBottomInset';
 import * as Haptics from 'expo-haptics';
 
 import { ScaledPressable } from '@components/ScaledPressable';
@@ -67,10 +67,8 @@ export function FilterFooter({
   showCount = true,
   safeAreaBottom = true,
 }: FilterFooterProps) {
-  const insets = useSafeAreaInsets();
-  const bottomPad = safeAreaBottom
-    ? Math.max(insets.bottom, FILTER_SPACING.lg)
-    : FILTER_SPACING.md;
+  const bottomInset = useSystemBottomInset();
+  const bottomPad = safeAreaBottom ? bottomInset : FILTER_SPACING.md;
   const applyScale = useSharedValue(1);
 
   const applyAnimStyle = useAnimatedStyle(() => ({

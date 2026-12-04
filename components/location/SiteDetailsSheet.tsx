@@ -17,7 +17,7 @@ import type {
   BottomSheetBackdropProps,
   BottomSheetFooterProps,
 } from '@gorhom/bottom-sheet';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSystemBottomInset } from '@hooks/useSystemBottomInset';
 
 import { PrimaryButton } from '@components/PrimaryButton';
 import { theme } from '@constants/theme';
@@ -39,13 +39,17 @@ interface SiteDetailsSheetProps {
 
 export const SiteDetailsSheet = forwardRef<BottomSheetModal, SiteDetailsSheetProps>(
   ({ initialAddress, editSite, onSaved, onClose }, ref) => {
-    const insets = useSafeAreaInsets();
+    const bottomInset = useSystemBottomInset();
     const customer = useAuthStore((s) => s.customer);
     const { create, update } = useSiteMutations();
 
-    const [siteName, setSiteName] = useState(editSite?.siteName ?? '');
+    const selectedRole = useAuthStore((s) => s.selectedRole);
+    const defaultSiteType: SiteType =
+      selectedRole === 'individual' ? 'RESIDENCE' : 'CONSTRUCTION_SITE';
+    const [showMore, setShowMore] = useState(Boolean(editSite));
+    const [siteName, setSiteName] = useState(editSite?.siteName ?? 'Home');
     const [siteType, setSiteType] = useState<SiteType>(
-      editSite?.siteType ?? 'CONSTRUCTION_SITE',
+      editSite?.siteType ?? defaultSiteType,
     );
     const [fullAddress, setFullAddress] = useState(
       editSite?.fullAddress ?? initialAddress.fullAddress,
@@ -72,11 +76,12 @@ export const SiteDetailsSheet = forwardRef<BottomSheetModal, SiteDetailsSheetPro
 
     const snapPoints = useMemo(() => ['92%'], []);
     const saving = create.isPending || update.isPending;
-    const footerHeight = 72 + Math.max(insets.bottom, 12);
+    const footerHeight = 72 + bottomInset;
 
     useEffect(() => {
-      setSiteName(editSite?.siteName ?? '');
-      setSiteType(editSite?.siteType ?? 'CONSTRUCTION_SITE');
+      setShowMore(Boolean(editSite));
+      setSiteName(editSite?.siteName ?? 'Home');
+      setSiteType(editSite?.siteType ?? defaultSiteType);
       setFullAddress(editSite?.fullAddress ?? initialAddress.fullAddress);
       setLandmark(editSite?.landmark ?? '');
       setGateNumber(editSite?.gateNumber ?? '');
@@ -88,7 +93,7 @@ export const SiteDetailsSheet = forwardRef<BottomSheetModal, SiteDetailsSheetPro
       setStateName(editSite?.state ?? initialAddress.state);
       setDeliveryNotes(editSite?.deliveryNotes ?? '');
       setError(null);
-    }, [editSite, initialAddress, customer]);
+    }, [editSite, initialAddress, customer, defaultSiteType]);
 
     const renderBackdrop = useCallback(
       (props: BottomSheetBackdropProps) => (
@@ -182,7 +187,7 @@ export const SiteDetailsSheet = forwardRef<BottomSheetModal, SiteDetailsSheetPro
             style={{
               paddingHorizontal: 20,
               paddingTop: 10,
-              paddingBottom: Math.max(insets.bottom, 12),
+              paddingBottom: bottomInset,
               backgroundColor: '#FFFFFF',
               borderTopWidth: 1,
               borderTopColor: '#F0EAD8',
@@ -191,7 +196,7 @@ export const SiteDetailsSheet = forwardRef<BottomSheetModal, SiteDetailsSheetPro
               <Text style={{ color: '#C0392B', marginBottom: 8, fontSize: 12 }}>{error}</Text>
             ) : null}
             <PrimaryButton
-              title={saving ? 'Saving…' : 'Save Site'}
+              title={saving ? 'Saving…' : 'Save address'}
               onPress={() => void handleSave()}
               disabled={saving}
             />
@@ -201,7 +206,7 @@ export const SiteDetailsSheet = forwardRef<BottomSheetModal, SiteDetailsSheetPro
           </View>
         </BottomSheetFooter>
       ),
-      [error, saving, handleSave, insets.bottom],
+      [error, saving, handleSave, bottomInset],
     );
 
     return (
@@ -236,116 +241,148 @@ export const SiteDetailsSheet = forwardRef<BottomSheetModal, SiteDetailsSheetPro
                 fontSize: 18,
                 fontWeight: '800',
                 color: '#1A1A1A',
-                marginBottom: 16,
+                marginBottom: 4,
               }}>
-              {editSite ? 'Edit Delivery Site' : 'Add Address Details'}
+              {editSite ? 'Edit delivery site' : 'Save this address'}
+            </Text>
+            <Text style={{ color: '#777', fontSize: 13, marginBottom: 16, lineHeight: 18 }}>
+              Name it and confirm the address. Extra details are optional.
             </Text>
           </Pressable>
 
           <Field
-            label="Site Name *"
+            label="Save as"
             value={siteName}
             onChangeText={setSiteName}
-            placeholder="Skyline Tower"
+            placeholder="Home"
             returnKeyType="next"
           />
 
-          <Text style={labelStyle}>Site Type</Text>
-          <Pressable onPress={() => setShowTypePicker((v) => !v)} style={inputStyle}>
-            <Text style={{ color: '#1A1A1A', fontSize: 15 }}>
-              {SITE_TYPE_OPTIONS.find((o) => o.value === siteType)?.label}
-            </Text>
-          </Pressable>
-          {showTypePicker ? (
-            <View
-              style={{
-                marginBottom: 12,
-                borderWidth: 1,
-                borderColor: '#E8E0C8',
-                borderRadius: 12,
-                overflow: 'hidden',
-              }}>
-              {SITE_TYPE_OPTIONS.map((opt) => (
-                <Pressable
-                  key={opt.value}
-                  onPress={() => {
-                    setSiteType(opt.value);
-                    setShowTypePicker(false);
-                  }}
-                  style={{
-                    padding: 12,
-                    backgroundColor: siteType === opt.value ? '#FFF8E7' : '#fff',
-                  }}>
-                  <Text style={{ fontWeight: siteType === opt.value ? '700' : '400' }}>
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-
           <Field
-            label="Address *"
+            label="Address"
             value={fullAddress}
             onChangeText={setFullAddress}
             multiline
           />
-          <Field
-            label="Landmark"
-            value={landmark}
-            onChangeText={setLandmark}
-            placeholder="Optional"
-          />
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
+
+          {city.trim() && stateName.trim() && pincode.trim() && !showMore ? (
+            <Text style={{ color: '#666', fontSize: 13, marginBottom: 12 }}>
+              {city}
+              {stateName ? `, ${stateName}` : ''}
+              {pincode ? ` · ${pincode}` : ''}
+            </Text>
+          ) : (
+            <>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Field label="City" value={city} onChangeText={setCity} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field
+                    label="Pincode"
+                    value={pincode}
+                    onChangeText={setPincode}
+                    keyboardType="number-pad"
+                  />
+                </View>
+              </View>
+              <Field label="State" value={stateName} onChangeText={setStateName} />
+            </>
+          )}
+
+          <Pressable
+            onPress={() => setShowMore((open) => !open)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingVertical: 8,
+              marginBottom: showMore ? 8 : 0,
+            }}>
+            <Text style={{ fontWeight: '700', color: '#1A1A1A', fontSize: 14 }}>
+              {showMore ? 'Hide extra details' : 'Add landmark or instructions'}
+            </Text>
+            <Text style={{ color: '#888', fontSize: 18 }}>{showMore ? '–' : '+'}</Text>
+          </Pressable>
+
+          {showMore ? (
+            <>
+              <Text style={labelStyle}>Place type</Text>
+              <Pressable onPress={() => setShowTypePicker((v) => !v)} style={inputStyle}>
+                <Text style={{ color: '#1A1A1A', fontSize: 15 }}>
+                  {SITE_TYPE_OPTIONS.find((o) => o.value === siteType)?.label}
+                </Text>
+              </Pressable>
+              {showTypePicker ? (
+                <View
+                  style={{
+                    marginBottom: 12,
+                    borderWidth: 1,
+                    borderColor: '#E8E0C8',
+                    borderRadius: 12,
+                    overflow: 'hidden',
+                  }}>
+                  {SITE_TYPE_OPTIONS.map((opt) => (
+                    <Pressable
+                      key={opt.value}
+                      onPress={() => {
+                        setSiteType(opt.value);
+                        setShowTypePicker(false);
+                      }}
+                      style={{
+                        padding: 12,
+                        backgroundColor: siteType === opt.value ? '#FFF8E7' : '#fff',
+                      }}>
+                      <Text style={{ fontWeight: siteType === opt.value ? '700' : '400' }}>
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
               <Field
-                label="Gate Number"
-                value={gateNumber}
-                onChangeText={setGateNumber}
+                label="Landmark"
+                value={landmark}
+                onChangeText={setLandmark}
                 placeholder="Optional"
               />
-            </View>
-            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Field
+                    label="Gate"
+                    value={gateNumber}
+                    onChangeText={setGateNumber}
+                    placeholder="Optional"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field
+                    label="Floor"
+                    value={floor}
+                    onChangeText={setFloor}
+                    placeholder="Optional"
+                  />
+                </View>
+              </View>
               <Field
-                label="Floor"
-                value={floor}
-                onChangeText={setFloor}
+                label="Contact person"
+                value={contactPerson}
+                onChangeText={setContactPerson}
+              />
+              <Field
+                label="Phone"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+              />
+              <Field
+                label="Delivery note"
+                value={deliveryNotes}
+                onChangeText={setDeliveryNotes}
                 placeholder="Optional"
               />
-            </View>
-          </View>
-          <Field
-            label="Contact Person"
-            value={contactPerson}
-            onChangeText={setContactPerson}
-          />
-          <Field
-            label="Phone Number"
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-          />
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Field label="City *" value={city} onChangeText={setCity} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field
-                label="Pincode *"
-                value={pincode}
-                onChangeText={setPincode}
-                keyboardType="number-pad"
-              />
-            </View>
-          </View>
-          <Field label="State *" value={stateName} onChangeText={setStateName} />
-          <Field
-            label="Special Instructions / Delivery Notes"
-            value={deliveryNotes}
-            onChangeText={setDeliveryNotes}
-            multiline
-            placeholder="Optional"
-          />
+            </>
+          ) : null}
         </BottomSheetScrollView>
       </BottomSheetModal>
     );

@@ -26,10 +26,8 @@ const RETURNING_USER_KEY = '@bajriwala/returning_user';
 const DEFAULT_RESEND_SECONDS = 30;
 
 const GOLD = '#FEB623';
-const CREAM = '#FFF4D1';
 const DARK = '#1A1A1A';
 const WARM_SHADOW = '#C8900A';
-const WARM_BORDER = '#D4C89A';
 const BUTTON_INACTIVE = '#E8DFB8';
 
 function formatCountdown(totalSeconds: number): string {
@@ -48,6 +46,7 @@ export default function OTPScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const inputRefs = useRef<Array<TextInput | null>>([]);
   const verifyingRef = useRef(false);
+  const verifyRef = useRef<(code?: string) => Promise<void>>(async () => undefined);
 
   const maskedPhone = useMemo(() => maskMobile(phoneNumber), [phoneNumber]);
 
@@ -72,6 +71,7 @@ export default function OTPScreen() {
     const focusIndex = Math.min(digits.length, 5);
     if (digits.length >= 6) {
       inputRefs.current[5]?.blur();
+      void verifyRef.current(digits.slice(0, 6));
     } else {
       inputRefs.current[focusIndex]?.focus();
     }
@@ -97,8 +97,8 @@ export default function OTPScreen() {
     }
   };
 
-  const handleVerify = async () => {
-    const code = otp.join('');
+  const handleVerify = async (codeOverride?: string) => {
+    const code = codeOverride ?? otp.join('');
     if (code.length < 6 || loading || verifyingRef.current) return;
 
     verifyingRef.current = true;
@@ -111,7 +111,7 @@ export default function OTPScreen() {
       await storage.setItem(RETURNING_USER_KEY, 'true');
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-      if (customer.isNewCustomer || !customer.roleSelected) {
+      if (!customer.roleSelected) {
         router.replace('/role-selection');
       } else if (!customer.profileCompleted) {
         router.replace('/complete-profile');
@@ -136,6 +136,8 @@ export default function OTPScreen() {
     }
   };
 
+  verifyRef.current = handleVerify;
+
   const isComplete = otp.join('').length === 6;
 
   return (
@@ -150,54 +152,58 @@ export default function OTPScreen() {
         }}>
         <View
           style={{
-            backgroundColor: CREAM,
-            borderRadius: 24,
-            padding: 28,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 28,
+            paddingHorizontal: 22,
+            paddingTop: 28,
+            paddingBottom: 22,
             alignItems: 'center',
             shadowColor: WARM_SHADOW,
-            shadowOffset: { width: 0, height: 6 },
-            shadowOpacity: 0.2,
-            shadowRadius: 20,
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.18,
+            shadowRadius: 24,
             elevation: 10,
           }}>
-          <View style={{ marginBottom: 20 }}>
-            <BrandLogo height={44} />
+          <View style={{ marginBottom: 18 }}>
+            <BrandLogo height={40} />
           </View>
 
           <Text
             style={{
-              fontSize: 22,
+              fontSize: 24,
               fontWeight: '800',
               color: DARK,
               marginBottom: 8,
               textAlign: 'center',
             }}>
-            Verify Your Identity
+            Enter the code
           </Text>
 
           <Text
             style={{
-              fontSize: 14,
-              color: '#555',
+              fontSize: 15,
+              color: '#5C5346',
               textAlign: 'center',
-              lineHeight: 20,
-              marginBottom: 4,
+              lineHeight: 22,
             }}>
-            We&apos;ve sent a 6-digit code to{' '}
-            <Text style={{ fontWeight: '800', color: DARK }}>
-              +91 {maskedPhone}
-            </Text>
+            Sent to{' '}
+            <Text style={{ fontWeight: '800', color: DARK }}>+91 {maskedPhone}</Text>
           </Text>
 
-          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 28 }}>
-            <Text style={{ color: GOLD, fontSize: 14, fontWeight: '700' }}>Change Number</Text>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{ marginTop: 6, marginBottom: 22 }}>
+            <Text style={{ color: '#8A5A00', fontSize: 14, fontWeight: '700' }}>
+              Change number
+            </Text>
           </TouchableOpacity>
 
           <View
             style={{
               flexDirection: 'row',
-              gap: 10,
-              marginBottom: 20,
+              gap: 8,
+              marginBottom: 18,
             }}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <TextInput
@@ -207,15 +213,15 @@ export default function OTPScreen() {
                 }}
                 style={{
                   width: 46,
-                  height: 54,
-                  borderWidth: 1.5,
-                  borderColor: otp[i] ? GOLD : WARM_BORDER,
-                  borderRadius: 12,
+                  height: 58,
+                  borderWidth: 2,
+                  borderColor: errorMessage ? '#E53935' : otp[i] ? GOLD : '#E7E0D2',
+                  borderRadius: 14,
                   textAlign: 'center',
-                  fontSize: 22,
+                  fontSize: 24,
                   fontWeight: '800',
                   color: DARK,
-                  backgroundColor: otp[i] ? 'rgba(254,182,35,0.15)' : '#FFFFFF',
+                  backgroundColor: otp[i] ? '#FFF8E8' : '#FAFAF7',
                 }}
                 maxLength={i === 0 ? 6 : 1}
                 keyboardType="number-pad"
@@ -224,6 +230,7 @@ export default function OTPScreen() {
                 importantForAutofill={i === 0 ? 'yes' : 'no'}
                 value={otp[i]}
                 editable={!loading}
+                selectTextOnFocus
                 onChangeText={(val) => {
                   const digits = val.replace(/\D/g, '');
 
@@ -242,6 +249,11 @@ export default function OTPScreen() {
                     inputRefs.current[i + 1]?.focus();
                   }
 
+                  if (digit && newOtp.join('').length === 6) {
+                    inputRefs.current[i]?.blur();
+                    void handleVerify(newOtp.join(''));
+                  }
+
                   void Haptics.selectionAsync();
                 }}
                 onKeyPress={({ nativeEvent }) => {
@@ -256,29 +268,16 @@ export default function OTPScreen() {
             ))}
           </View>
 
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: 'rgba(254,182,35,0.15)',
-              paddingHorizontal: 14,
-              paddingVertical: 8,
-              borderRadius: 20,
-              marginBottom: 24,
-            }}>
-            <Ionicons name="time-outline" size={14} color={GOLD} />
+          <View style={{ minHeight: 36, justifyContent: 'center', marginBottom: 8 }}>
             {timer > 0 ? (
-              <Text style={{ fontSize: 13, color: '#666' }}>
-                Resend OTP in{' '}
-                <Text style={{ color: GOLD, fontWeight: '700' }}>
-                  {formatCountdown(timer)}
-                </Text>
+              <Text style={{ fontSize: 14, color: '#5C5346' }}>
+                Resend code in{' '}
+                <Text style={{ color: DARK, fontWeight: '800' }}>{formatCountdown(timer)}</Text>
               </Text>
             ) : (
-              <TouchableOpacity onPress={resendOtp} disabled={resending || loading}>
-                <Text style={{ color: GOLD, fontWeight: '700', fontSize: 13 }}>
-                  {resending ? 'Resending…' : 'Resend OTP'}
+              <TouchableOpacity onPress={resendOtp} disabled={resending || loading} hitSlop={8}>
+                <Text style={{ color: '#8A5A00', fontWeight: '800', fontSize: 15 }}>
+                  {resending ? 'Sending a new code…' : 'Resend code'}
                 </Text>
               </TouchableOpacity>
             )}
@@ -303,7 +302,9 @@ export default function OTPScreen() {
           ) : null}
 
           <TouchableOpacity
-            onPress={handleVerify}
+            onPress={() => {
+              void handleVerify();
+            }}
             disabled={!isComplete || loading}
             activeOpacity={0.85}
             style={{
@@ -332,22 +333,21 @@ export default function OTPScreen() {
                   color: isComplete ? DARK : '#AAA',
                   letterSpacing: 0.2,
                 }}>
-                Verify & Continue →
+                Verify & continue →
               </Text>
             )}
           </TouchableOpacity>
 
           <Text
             style={{
-              fontSize: 10,
-              color: '#AAA',
-              letterSpacing: 1.2,
-              fontWeight: '600',
+              fontSize: 12,
+              color: '#8A8175',
               textAlign: 'center',
+              lineHeight: 16,
             }}>
             {Platform.OS === 'android'
-              ? 'SMS AUTOFILL ENABLED WHEN AVAILABLE'
-              : 'SECURE OTP VERIFICATION'}
+              ? 'The code can fill in automatically from your SMS.'
+              : 'Check your messages for the 6-digit code.'}
           </Text>
         </View>
       </View>

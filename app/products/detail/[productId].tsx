@@ -32,6 +32,7 @@ import { TechSpecsGrid } from '@components/TechSpecsGrid';
 import { CatalogErrorState } from '@components/catalog/CatalogErrorState';
 import { ProductDetailSkeleton } from '@components/catalog/CatalogSkeletons';
 import { getCarouselImages } from '@constants/catalogData';
+import { useSystemBottomInset } from '@hooks/useSystemBottomInset';
 import {
   formatVariantChoiceLabel,
   getProductSkuUnit,
@@ -52,6 +53,7 @@ import { computeQuantityPricing } from '@utils/quantityPricing';
 import type { FrequentlyBoughtItem } from '@/types/catalog';
 
 export default function ProductDetailScreen() {
+  const bottomInset = useSystemBottomInset();
   const language = useLanguageStore((s) => s.language);
   const { t } = useTranslation();
   const { productId, categoryName, productName, categoryId } = useLocalSearchParams<{
@@ -507,7 +509,7 @@ export default function ProductDetailScreen() {
 
         {relatedItems.length > 0 ? <FrequentlyBoughtTogether items={relatedItems} /> : null}
 
-        <View className="h-8" />
+        <View style={{ height: 32 + bottomInset }} />
       </ScrollView>
     </SafeAreaView>
   );

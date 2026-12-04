@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
-import { router } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 
 import { fetchOrderById, reorderItems } from '@services/orders.api';
 import { useReorderFeedbackStore } from '@store/reorderFeedbackStore';
+import { openCart } from '@utils/navigation';
 import {
   applyReorderToCart,
   resolveReorderProducts,
@@ -45,7 +45,7 @@ export function useReorder() {
       showToast(result.message);
 
       setTimeout(() => {
-        router.push('/(tabs)/cart');
+        openCart();
       }, 400);
     },
     onSettled: () => {

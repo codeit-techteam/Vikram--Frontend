@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 
 import { navigateCmsRedirect } from '@utils/cmsAdapters';
+import { openCart } from '@utils/navigation';
 
 export interface NotificationDeepLinkPayload {
   notificationId?: string;
@@ -50,7 +51,7 @@ export function navigateNotificationDeepLink(
       router.push('/(tabs)' as Href);
       return;
     case 'cart':
-      router.push('/(tabs)/cart' as Href);
+      openCart();
       return;
     case 'notifications':
       router.push('/notifications' as Href);

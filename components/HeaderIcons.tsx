@@ -17,6 +17,8 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
+import { openCart } from '@utils/navigation';
+
 interface HeaderIconProps {
   color?: string;
   size?: number;
@@ -71,7 +73,7 @@ export function CartIcon({
   return (
     <IconButton
       accessibilityLabel="Cart"
-      onPress={() => router.push('/cart')}
+      onPress={openCart}
       surface={false}
       compact={compact}>
       <Animated.View style={cartAnimStyle}>

@@ -16,7 +16,12 @@ export const layout = {
   headerHeight: 72,
   headerIconHit: 48,
   searchHeight: 52,
-  tabBarContent: 52,
+  /**
+   * Icon + label row only. The system bottom inset is added on top of this
+   * so the tab bar grows with gesture navigation and 3-button navigation.
+   */
+  tabBarContent: 62,
+  tabBarPaddingTop: 6,
   screenPad: 16,
 } as const;
 

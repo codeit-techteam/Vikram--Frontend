@@ -100,42 +100,77 @@ export default function DeliveryLocationScreen() {
     }, 350);
   };
 
-  const onSelectSuggestion = async (item: PlaceSuggestion) => {
-    setQuery(item.description);
-    setSuggestions([]);
-    setSearching(true);
-    try {
-      const addr = await LocationService.resolvePlace(item.placeId);
-      openConfirm(addr);
-    } catch (e) {
-      setGpsBlocked(false);
-      setGpsError(
-        e instanceof LocationError
-          ? e.message
-          : 'Unable to resolve that place. Try again or use current location.',
-      );
-    } finally {
-      setSearching(false);
-    }
+  const openPinMap = async (label?: string) => {
+    const known = await LocationService.peekLastKnown().catch(() => null);
+    openConfirm({
+      fullAddress: label?.trim() || 'Move the pin to your delivery spot',
+      city: '',
+      state: '',
+      country: 'India',
+      pincode: '',
+      latitude: known?.latitude ?? 22.5726,
+      longitude: known?.longitude ?? 88.3639,
+    });
   };
 
-  const onFetchLocation = async () => {
+  const openMapAtDevice = async () => {
+    setFetchingGps(true);
     setGpsError(null);
     setGpsBlocked(false);
-    setFetchingGps(true);
     try {
       const addr = await LocationService.fetchCurrentAddress();
       openConfirm(addr);
     } catch (e) {
       if (e instanceof LocationError) {
+        const blocked =
+          e.code === 'PERMISSION_BLOCKED' ||
+          e.code === 'SERVICES_DISABLED' ||
+          e.code === 'PERMISSION_DENIED';
         setGpsBlocked(e.code === 'PERMISSION_BLOCKED' || e.code === 'SERVICES_DISABLED');
-        setGpsError(e.message);
-      } else {
-        setGpsError('Could not fetch location. Check GPS and try again.');
+        setGpsError(
+          blocked
+            ? e.message
+            : 'Phone location is unavailable. Pin the spot on the map.',
+        );
+        if (!blocked) void openPinMap();
+        return;
       }
+      setGpsError('Could not read your phone location. Pin the spot on the map.');
+      void openPinMap();
     } finally {
       setFetchingGps(false);
     }
+  };
+
+  const onSelectSuggestion = async (item: PlaceSuggestion) => {
+    setQuery(item.mainText || item.description);
+    setSuggestions([]);
+    setSearching(true);
+    setGpsError(null);
+    try {
+      const addr = await LocationService.resolvePlace(item.placeId);
+      openConfirm(addr);
+    } catch {
+      void openPinMap(item.mainText || item.description);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const onSubmitSearch = () => {
+    const typed = query.trim();
+    if (typed.length < 2 || searching || fetchingGps) return;
+    const match = suggestions[0];
+    if (match) {
+      void onSelectSuggestion(match);
+      return;
+    }
+    void openPinMap(typed);
+  };
+
+  const onFetchLocation = async () => {
+    setSuggestions([]);
+    await openMapAtDevice();
   };
 
   const handleContinue = () => {
@@ -197,10 +232,12 @@ export default function DeliveryLocationScreen() {
             <TextInput
               value={query}
               onChangeText={onSearchChange}
-              placeholder="Search address (Kalyani, Salt Lake, BKC…)"
+              onSubmitEditing={onSubmitSearch}
+              placeholder="Search area or landmark"
               placeholderTextColor="#AAA"
               style={{ flex: 1, marginLeft: 8, fontSize: 15, color: '#1A1A1A' }}
               autoCorrect={false}
+              returnKeyType="search"
             />
             {searching ? <ActivityIndicator size="small" color={theme.primary} /> : null}
           </View>
@@ -257,13 +294,19 @@ export default function DeliveryLocationScreen() {
             {fetchingGps ? (
               <ActivityIndicator color={theme.primary} />
             ) : (
-              <>
-                <Ionicons name="locate" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontWeight: '700', fontSize: 15 }}>
-                  Allow Fetch Location
-                </Text>
-              </>
+              <Ionicons name="locate" size={18} color={theme.primary} />
             )}
+            <Text style={{ color: theme.primary, fontWeight: '700', fontSize: 15 }}>
+              {fetchingGps ? 'Getting your location…' : 'Use current location'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void openPinMap(query)}
+            hitSlop={6}
+            style={{ marginTop: 10, alignSelf: 'center' }}>
+            <Text style={{ color: '#5C5346', fontWeight: '700', fontSize: 13 }}>
+              Or pin the spot on the map
+            </Text>
           </Pressable>
           {gpsError ? (
             <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -348,7 +391,7 @@ export default function DeliveryLocationScreen() {
                 No saved delivery sites yet
               </Text>
               <Text style={{ color: '#888', textAlign: 'center', paddingHorizontal: 24 }}>
-                Search an address or use your current location to add your first site.
+                Use your phone’s location, or search an area and pin it on the map.
               </Text>
             </View>
           ) : (

@@ -39,13 +39,28 @@ export function useSafeIsFocused(defaultFocused = true): boolean {
   return isFocused;
 }
 
+type RootNavState = {
+  index?: number;
+  routes?: { name?: string; state?: RootNavState }[];
+};
+
 type RootNavRef = {
-  getRootState?: () => { index?: number; routes?: { name?: string }[] } | undefined;
+  getRootState?: () => RootNavState | undefined;
   addListener?: (type: 'state', cb: () => void) => () => void;
 };
 
+/** Focused route name at the root stack (e.g. `(tabs)`, `checkout`, `search`). */
+function getFocusedRootRouteName(state: RootNavState | undefined): string | undefined {
+  if (!state?.routes?.length) return undefined;
+  const index = state.index ?? 0;
+  return state.routes[index]?.name;
+}
+
 /**
- * True when the root stack is showing only the tab navigator (no checkout/login/etc on top).
+ * True when the root stack is focused on the tab navigator
+ * (no checkout / product / search / etc. above tabs).
+ * Uses the focused route name — index alone is unreliable across Expo Router 58
+ * state shapes and previously let Android "exit app" fire on Checkout.
  * Never calls usePathname — safe during NavigationContainer gaps.
  */
 export function useIsAtTabRoot(): boolean {
@@ -61,14 +76,13 @@ export function useIsAtTabRoot(): boolean {
     const sync = () => {
       try {
         const state = root.getRootState?.();
-        if (!state) {
-          setAtTabRoot(true);
-          return;
-        }
-        // index > 0 → a Stack screen (checkout, product, etc.) is above tabs
-        setAtTabRoot((state.index ?? 0) === 0);
+        const focused = getFocusedRootRouteName(state);
+        // Only treat the tabs group as "tab root". Anything else (checkout, …)
+        // must not trigger the Android exit-app handler.
+        setAtTabRoot(focused === '(tabs)');
       } catch {
-        setAtTabRoot(true);
+        // Fail closed for exit-app: never assume tab root on error.
+        setAtTabRoot(false);
       }
     };
 

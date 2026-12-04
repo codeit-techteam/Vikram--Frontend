@@ -5,10 +5,10 @@ import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import * as SplashScreen from 'expo-splash-screen';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from '@components/ErrorBoundary';
 import { JsCrashReportGate } from '@components/JsCrashReportGate';
@@ -52,7 +52,9 @@ export default function RootLayout() {
 
     // Native only — on web this can fight NativeWind's color-scheme observer.
     if (Platform.OS !== 'web') {
-      void SystemUI.setBackgroundColorAsync(BRAND_IVORY).catch(() => undefined);
+      // White matches the tab bar, so the system navigation area is not a
+      // contrasting strip when the app draws edge-to-edge.
+      void SystemUI.setBackgroundColorAsync('#FFFFFF').catch(() => undefined);
     }
 
     const failsafe = setTimeout(() => {
@@ -81,7 +83,6 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView className="flex-1">
-      <SafeAreaProvider>
         <ErrorBoundary>
           <JsCrashReportGate>
           <QueryProvider>
@@ -89,6 +90,7 @@ export default function RootLayout() {
               <PushNotificationProvider>
                 <BottomSheetModalProvider>
                   <StatusBar style="auto" />
+                  {Platform.OS === 'android' ? <NavigationBar style="light" /> : null}
                   <Stack
                     screenOptions={{
                       headerShown: false,
@@ -165,7 +167,6 @@ export default function RootLayout() {
           </QueryProvider>
           </JsCrashReportGate>
         </ErrorBoundary>
-      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

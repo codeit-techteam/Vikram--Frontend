@@ -23,8 +23,6 @@ const CREAM = '#FFF4D1';
 const DARK = '#1A1A1A';
 const WARM_BORDER = '#D4C89A';
 const WARM_SHADOW = '#C8900A';
-const BLUE = '#1A73E8';
-const BLUE_BG = '#EEF2FF';
 
 const inputStyle = {
   borderWidth: 1.5,
@@ -188,100 +186,55 @@ export default function CompleteProfileScreen() {
             </Text>
           ) : null}
 
-          <View style={{ height: 1, backgroundColor: WARM_BORDER, marginBottom: 24 }} />
-
-          <Text style={{ fontSize: 18, fontWeight: '800', color: DARK, marginBottom: 4 }}>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: '#666', marginBottom: 8 }}>
             {t('chooseLanguage')}
           </Text>
-          <Text style={{ fontSize: 14, color: '#666', lineHeight: 20, marginBottom: 8 }}>
-            {t('languageSubtitle')}
-          </Text>
-          <Text style={{ fontSize: 14, color: GOLD, fontWeight: '700', marginBottom: 12 }}>
-            {t('hindiLink')}
-          </Text>
-
           <View
             style={{
               flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-              backgroundColor: BLUE_BG,
-              alignSelf: 'flex-start',
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-              borderRadius: 20,
-              marginBottom: 16,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 12,
+              borderWidth: 1.5,
+              borderColor: WARM_BORDER,
+              padding: 4,
+              marginBottom: 20,
             }}>
-            <Ionicons name="location" size={12} color={BLUE} />
-            <Text style={{ fontSize: 12, color: BLUE, fontWeight: '600' }}>
-              {t('recommendedRegion')}
-            </Text>
-          </View>
-
-          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 28 }}>
             <TouchableOpacity
               onPress={() => handleLanguageSelect('en')}
               activeOpacity={0.85}
               style={{
                 flex: 1,
-                borderWidth: 2,
-                borderColor: language === 'en' ? BLUE : WARM_BORDER,
-                borderRadius: 14,
-                paddingVertical: 18,
+                borderRadius: 9,
+                paddingVertical: 10,
                 alignItems: 'center',
-                backgroundColor: language === 'en' ? BLUE_BG : 'rgba(255,255,255,0.6)',
+                backgroundColor: language === 'en' ? DARK : 'transparent',
               }}>
-              <View
+              <Text
                 style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  backgroundColor:
-                    language === 'en' ? 'rgba(26,115,232,0.1)' : 'rgba(254,182,35,0.15)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 8,
+                  fontSize: 14,
+                  fontWeight: '800',
+                  color: language === 'en' ? '#FFFFFF' : DARK,
                 }}>
-                <Ionicons
-                  name="globe-outline"
-                  size={22}
-                  color={language === 'en' ? BLUE : GOLD}
-                />
-              </View>
-              <Text style={{ fontSize: 15, fontWeight: '800', color: DARK }}>{t('english')}</Text>
-              <Text style={{ fontSize: 12, color: '#888', marginTop: 2 }}>
-                {t('continueInEnglish')}
+                {t('english')}
               </Text>
             </TouchableOpacity>
-
             <TouchableOpacity
               onPress={() => handleLanguageSelect('hi')}
               activeOpacity={0.85}
               style={{
                 flex: 1,
-                borderWidth: 2,
-                borderColor: language === 'hi' ? GOLD : WARM_BORDER,
-                borderRadius: 14,
-                paddingVertical: 18,
+                borderRadius: 9,
+                paddingVertical: 10,
                 alignItems: 'center',
-                backgroundColor:
-                  language === 'hi' ? 'rgba(254,182,35,0.15)' : 'rgba(255,255,255,0.6)',
+                backgroundColor: language === 'hi' ? DARK : 'transparent',
               }}>
-              <View
+              <Text
                 style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  backgroundColor: 'rgba(254,182,35,0.15)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 8,
+                  fontSize: 14,
+                  fontWeight: '800',
+                  color: language === 'hi' ? '#FFFFFF' : DARK,
                 }}>
-                <Ionicons name="language-outline" size={22} color={GOLD} />
-              </View>
-              <Text style={{ fontSize: 15, fontWeight: '800', color: DARK }}>{t('hindi')}</Text>
-              <Text style={{ fontSize: 12, color: '#888', marginTop: 2 }}>
-                {t('continueInHindi')}
+                {t('hindi')}
               </Text>
             </TouchableOpacity>
           </View>

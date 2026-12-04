@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Platform, StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountTabIcon } from '@components/account/AccountTabIcon';
 import { BottomTabIcon, TAB_BAR_THEME, TabIcons } from '@components/BottomNavigation';
 import { ConfirmDialog } from '@components/ui/ConfirmDialog';
 import { layout } from '@constants/spacing';
+import { useSystemBottomInset } from '@hooks/useSystemBottomInset';
 import { typography } from '@constants/typography';
 import { usePaymentRecovery } from '@hooks/usePaymentRecovery';
 import { useIsAtTabRoot } from '@hooks/useSafeIsFocused';
@@ -37,8 +37,7 @@ function useAndroidTabExitHandler(onRequestExit: () => void) {
 
 export default function TabLayout() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const tabBarBottomInset = Math.max(insets.bottom, 10);
+  const tabBarBottomInset = useSystemBottomInset();
   const activeOrders = useOrderStore(
     (st) => st.orders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled').length,
   );
@@ -63,7 +62,7 @@ export default function TabLayout() {
             borderTopColor: TAB_BAR_THEME.border,
             height: layout.tabBarContent + tabBarBottomInset,
             paddingBottom: tabBarBottomInset,
-            paddingTop: 8,
+            paddingTop: layout.tabBarPaddingTop,
             elevation: 12,
             shadowColor: '#000',
             shadowOffset: { width: 0, height: -2 },
@@ -72,6 +71,7 @@ export default function TabLayout() {
           },
           tabBarLabelStyle: {
             ...typography.tabLabel,
+            lineHeight: 14,
             marginTop: 2,
           },
           tabBarBadgeStyle: {
@@ -97,10 +97,18 @@ export default function TabLayout() {
             ),
           }}
         />
+        {/*
+          Cart is opened from the header / "View Cart" CTA, not the tab bar.
+          Do NOT use href: null — Expo Router SDK 58 marks those tabs hidden and
+          immediately replaces them with the initial tab, so cart never stays open.
+          Hide the tab button instead while keeping the route reachable.
+        */}
         <Tabs.Screen
           name="cart"
           options={{
-            href: null,
+            title: 'Cart',
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
           }}
         />
         <Tabs.Screen

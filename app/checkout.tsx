@@ -35,6 +35,7 @@ import { PaymentMethodCard } from '@components/checkout/PaymentMethodCard';
 import { RazorpayWebCheckout } from '@components/checkout/RazorpayWebCheckout';
 import { SitesPickerSheet } from '@components/checkout/SitesPickerSheet';
 import { useSites } from '@hooks/useSites';
+import { useSystemBottomInset } from '@hooks/useSystemBottomInset';
 import { GstAccountSelectSheet } from '@components/gst/GstAccountSelectSheet';
 import { GstBottomSheet } from '@components/gst/GstBottomSheet';
 import { GstInvoiceCard } from '@components/gst/GstInvoiceCard';
@@ -201,6 +202,7 @@ function isMissingAddressError(error: unknown): boolean {
 }
 
 export default function CheckoutScreen() {
+  const bottomInset = useSystemBottomInset();
   const language = useLanguageStore((s) => s.language);
   const { t } = useTranslation();
   const items = useCartStore((s) => s.items);
@@ -837,6 +839,14 @@ export default function CheckoutScreen() {
     }
   };
 
+  const openGstSheet = useCallback((sheet: Exclude<ActiveSheet, null>) => {
+    // Dismiss any open sheet first so Gorhom modals never stack or leave a strip.
+    setActiveSheet(null);
+    requestAnimationFrame(() => {
+      setTimeout(() => setActiveSheet(sheet), 220);
+    });
+  }, []);
+
   const handleGstSave = async (result: GstValidationResult) => {
     await saveGstDetails(result);
     setCheckoutInvoiceEnabled(true);
@@ -852,7 +862,7 @@ export default function CheckoutScreen() {
     setCheckoutInvoiceEnabled(true);
     const activeCount = activeGstAccounts.length;
     if (activeCount === 0) {
-      setActiveSheet({ type: 'gst_add' });
+      openGstSheet({ type: 'gst_add' });
       return;
     }
     if (activeCount === 1) {
@@ -860,7 +870,7 @@ export default function CheckoutScreen() {
       return;
     }
     if (!selectedCheckoutGstAccountId) {
-      setActiveSheet({ type: 'gst_select' });
+      openGstSheet({ type: 'gst_select' });
     }
   };
 
@@ -1263,7 +1273,11 @@ export default function CheckoutScreen() {
       <ScrollView
         key={language}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 }}>
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 12,
+          paddingBottom: 24 + bottomInset,
+        }}>
         <DeliveryDestinationCard site={selectedSite} onChange={openAddressPicker} />
 
         {selectedSite && hasDestinationCoords ? (
@@ -1538,8 +1552,12 @@ export default function CheckoutScreen() {
 
         <View className="mb-3 flex-row items-center justify-between rounded-card border border-border bg-surface px-4 py-3">
           <View className="mr-3 flex-1">
-            <Text className="text-sm font-bold text-text">{t('gstInvoiceCardTitle')}</Text>
-            <Text className="mt-0.5 text-xs text-text-secondary">{t('gstInvoiceAppliedNote')}</Text>
+            <Text className="text-sm font-bold text-text">GST Invoice</Text>
+            <Text className="mt-0.5 text-xs text-text-secondary">
+              {checkoutInvoiceEnabled
+                ? 'Invoice will be generated using your GSTIN.'
+                : 'Optional — enable for eligible business tax invoices.'}
+            </Text>
           </View>
           <Switch
             value={checkoutInvoiceEnabled}
@@ -1560,9 +1578,9 @@ export default function CheckoutScreen() {
                 discountAmount={gstBusinessDiscount}
                 onPress={() => {
                   if (activeGstAccounts.length > 1) {
-                    setActiveSheet({ type: 'gst_select' });
+                    openGstSheet({ type: 'gst_select' });
                   } else {
-                    setActiveSheet({ type: 'gst_add' });
+                    openGstSheet({ type: 'gst_add' });
                   }
                 }}
               />
@@ -1570,21 +1588,21 @@ export default function CheckoutScreen() {
             </>
           ) : (
             <GstInvoiceCard
-              title={t('gstInvoiceCardTitle')}
-              subtitle="Select or add a verified GST account to continue."
+              title="Select GST Account"
+              subtitle="Choose or add a verified GSTIN to continue."
               onPress={() => {
                 if (activeGstAccounts.length === 0) {
-                  setActiveSheet({ type: 'gst_add' });
+                  openGstSheet({ type: 'gst_add' });
                 } else {
-                  setActiveSheet({ type: 'gst_select' });
+                  openGstSheet({ type: 'gst_select' });
                 }
               }}
             />
           )
         ) : (
           <GstInvoiceCard
-            title={t('gstInvoiceCardTitle')}
-            subtitle={t('gstInvoiceCardSubtitle')}
+            title="Issue GST Invoice"
+            subtitle="Add your verified GSTIN to receive an eligible business tax invoice."
             onPress={() => handleGstInvoiceToggle(true)}
           />
         )}
@@ -1725,7 +1743,7 @@ export default function CheckoutScreen() {
           setCheckoutInvoiceEnabled(true);
           setActiveSheet(null);
         }}
-        onAddNew={() => setActiveSheet({ type: 'gst_add' })}
+        onAddNew={() => openGstSheet({ type: 'gst_add' })}
         onClose={() => setActiveSheet(null)}
       />
 

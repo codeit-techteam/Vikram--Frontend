@@ -55,6 +55,18 @@ function CartScreenHeader() {
   return (
     <BackHeader
       title={t('yourCart')}
+      // Tab switches do not always leave stack history — fall back to Home.
+      onBack={() => {
+        try {
+          if (router.canGoBack()) {
+            router.back();
+            return;
+          }
+        } catch {
+          // Navigator may be mid-transition.
+        }
+        router.navigate('/(tabs)');
+      }}
       rightElement={<NotificationBell />}
     />
   );

@@ -1,6 +1,5 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   Easing,
@@ -16,6 +15,7 @@ import { ProductImage } from '@components/product/ProductImage';
 import { useCartFeedbackStore } from '@store/cartFeedbackStore';
 import { getCartItemImageSource } from '@utils/cartHelpers';
 import { formatINR } from '@utils/formatCurrency';
+import { openCart } from '@utils/navigation';
 
 const AUTO_DISMISS_MS = 4200;
 const GOLD = '#FEB623';
@@ -30,9 +30,11 @@ export function AddToCartSuccessToast() {
   const feedback = useCartFeedbackStore((s) => s.feedback);
   const clearFeedback = useCartFeedbackStore((s) => s.clearFeedback);
   const enterY = useSharedValue(16);
+  const navigatingRef = useRef(false);
 
   useEffect(() => {
     if (!feedback) return;
+    navigatingRef.current = false;
     enterY.value = withSpring(0, {
       damping: 18,
       stiffness: 260,
@@ -46,6 +48,14 @@ export function AddToCartSuccessToast() {
     transform: [{ translateY: enterY.value }],
   }));
 
+  const goToCart = useCallback(() => {
+    if (navigatingRef.current) return;
+    navigatingRef.current = true;
+    // Navigate first so unmounting this toast cannot cancel the action.
+    openCart();
+    clearFeedback();
+  }, [clearFeedback]);
+
   if (!feedback?.outcome) return null;
 
   const { outcome } = feedback;
@@ -58,21 +68,16 @@ export function AddToCartSuccessToast() {
 
   const bottomOffset = Math.max(insets.bottom, 8) + 64;
 
-  const goToCart = () => {
-    clearFeedback();
-    router.push('/cart');
-  };
-
   return (
     <Animated.View
       entering={FadeInDown.duration(240).easing(Easing.out(Easing.cubic))}
       exiting={FadeOutUp.duration(180)}
       style={[styles.container, { bottom: bottomOffset }]}
       pointerEvents="box-none">
-      <Animated.View style={[styles.card, cardAnim]}>
-        <View style={styles.accent} />
+      <Animated.View style={[styles.card, cardAnim]} pointerEvents="auto">
+        <View style={styles.accent} pointerEvents="none" />
 
-        <View style={styles.row}>
+        <View style={styles.row} pointerEvents="none">
           <View style={styles.checkWrap}>
             <Ionicons name="checkmark-circle" size={22} color={GREEN} />
           </View>

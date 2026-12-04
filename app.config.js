@@ -2,10 +2,11 @@
  * Expo app config (replaces app.json).
  *
  * Native Maps keys come from EAS Environment Variables (preview/production).
- * Hardcoded owner + projectId match @vikramsahrawat09s-team/bajriwala.
+ * Owner + projectId match @sumit.codeit1/bajriwala (CLI account that can build).
  */
-const EAS_PROJECT_ID = '0350eea9-fe5d-4623-b7bd-3d3ddf1ad568';
-const OWNER = 'vikramsahrawat09s-team';
+const EAS_PROJECT_ID =
+  process.env.EAS_PROJECT_ID?.trim() || 'd5fbb9da-1048-4133-86b3-258efb665369';
+const OWNER = 'sumit.codeit1';
 
 const googleMapsApiKey =
   process.env.GOOGLE_MAPS_API_KEY?.trim() ||
@@ -41,7 +42,7 @@ const expoConfig = {
   name: 'Bajriwala',
   slug: 'bajriwala',
   owner: OWNER,
-  version: '1.0.4',
+  version: '1.0.5',
   orientation: 'portrait',
   icon: './assets/icon-ivory.png',
   scheme: 'bajriwala',
@@ -63,7 +64,7 @@ const expoConfig = {
   },
   android: {
     package: 'com.bajriwala.app',
-    versionCode: 4,
+    // versionCode is managed remotely (eas.json appVersionSource: remote).
     googleServicesFile: './google-services.json',
     softwareKeyboardLayoutMode: 'resize',
     config: {
@@ -94,8 +95,6 @@ const expoConfig = {
     './plugins/withCrashCatcher',
     // OEM splash exit-handoff mitigation (clear listener only).
     './plugins/withAndroidSplashCrashFix',
-    // Prevent FirebaseInitProvider from killing cold start before UI.
-    './plugins/withDisableFirebaseInitProvider',
     'expo-router',
     'expo-font',
     'expo-secure-store',
@@ -116,7 +115,24 @@ const expoConfig = {
           'Allow Bajriwala to use your location while using the app to set delivery sites.',
       },
     ],
-    'expo-build-properties',
+    [
+      'expo-build-properties',
+      {
+        android:
+          // SDK 58 can enable R8 minify in release; keep constructors that
+          // WorkManager / Room need so cold-start ContentProviders don't die.
+          {
+            enableMinifyInReleaseBuilds: false,
+            enableShrinkResourcesInReleaseBuilds: false,
+            extraProguardRules: [
+              '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+              '-keep class * extends androidx.work.InputMerger { <init>(); }',
+              '-keep class com.google.firebase.** { *; }',
+              '-dontwarn com.google.firebase.**',
+            ].join('\n'),
+          },
+      },
+    ],
     'expo-video',
     'expo-asset',
     [
@@ -145,6 +161,16 @@ const expoConfig = {
     ],
     'expo-status-bar',
     [
+      'expo-navigation-bar',
+      {
+        // Keep button icons dark on the white tab bar. Contrast enforcement
+        // paints a grey scrim over the tab labels on edge-to-edge Android.
+        enforceContrast: false,
+        hidden: false,
+        style: 'light',
+      },
+    ],
+    [
       'expo-audio',
       {
         microphonePermission:
@@ -154,6 +180,9 @@ const expoConfig = {
         enableBackgroundPlayback: false,
       },
     ],
+    // MUST be last: google-services / expo-notifications re-inject
+    // FirebaseInitProvider; strip it after every other manifest merge.
+    './plugins/withDisableFirebaseInitProvider',
   ],
   experiments: {
     typedRoutes: true,
@@ -161,7 +190,7 @@ const expoConfig = {
   extra: {
     router: {},
     eas: {
-      projectId: EAS_PROJECT_ID,
+      ...(EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : {}),
     },
   },
 };

@@ -12,6 +12,7 @@ import type { LastOrderedProduct } from '@store/orderStore';
 import { useCartStore } from '@store/cartStore';
 import { useTranslation } from '@store/languageStore';
 import { productToCartItem, resolveCartProductId } from '@utils/cartHelpers';
+import { openCart } from '@utils/navigation';
 import { getTimeAgo } from '@utils/timeAgo';
 
 interface LastOrderCardProps {
@@ -55,7 +56,7 @@ export function LastOrderCard({ item }: LastOrderCardProps) {
       const qty = Math.max(1, item.quantity);
       addItem(productToCartItem(product, qty, { variantId: item.variantId }));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.push('/(tabs)/cart');
+      openCart();
     } finally {
       setIsReordering(false);
     }

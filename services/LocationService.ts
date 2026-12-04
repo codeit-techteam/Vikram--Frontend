@@ -275,36 +275,66 @@ export const LocationService = {
     }
   },
 
+  /** A recent OS fix, if the phone already has one. Never starts a fresh GPS lock. */
+  async peekLastKnown(): Promise<{ latitude: number; longitude: number } | null> {
+    const lastKnown = await Promise.race([
+      Location.getLastKnownPositionAsync({ maxAge: 30 * 60 * 1000 }).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+    ]);
+    if (!lastKnown) return null;
+    return {
+      latitude: lastKnown.coords.latitude,
+      longitude: lastKnown.coords.longitude,
+    };
+  },
+
   /**
    * Returns a cached fix immediately when one is recent enough, then falls back
    * to a fresh GPS read. Mirrors how delivery apps paint an address instantly
    * instead of blocking on a cold GPS lock.
    */
   async getCurrentPosition(): Promise<{ latitude: number; longitude: number }> {
-    const lastKnown = await Location.getLastKnownPositionAsync({
-      maxAge: 2 * 60 * 1000,
-      requiredAccuracy: 200,
+    const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T | null> =>
+      Promise.race([
+        work.then((value) => value).catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+      ]);
+
+    const toCoords = (position: Location.LocationObject) => ({
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
     });
-    if (lastKnown) {
-      return {
-        latitude: lastKnown.coords.latitude,
-        longitude: lastKnown.coords.longitude,
-      };
-    }
 
-    const fresh = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), GPS_TIMEOUT_MS)),
-    ]);
+    // Last-known can hang when Play Services is slow, so cap it.
+    const lastKnown = await withTimeout(
+      Location.getLastKnownPositionAsync({
+        maxAge: 15 * 60 * 1000,
+        requiredAccuracy: 1000,
+      }),
+      2500,
+    );
+    if (lastKnown) return toCoords(lastKnown);
 
-    if (!fresh) {
-      throw new LocationError(
-        'POSITION_UNAVAILABLE',
-        'Could not get a location fix. Move to an open area and retry.',
-      );
-    }
+    // Low accuracy returns a network/GPS fix from the OS much faster indoors.
+    const fresh = await withTimeout(
+      Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Low,
+        mayShowUserSettingsDialog: true,
+      }),
+      GPS_TIMEOUT_MS,
+    );
+    if (fresh) return toCoords(fresh);
 
-    return { latitude: fresh.coords.latitude, longitude: fresh.coords.longitude };
+    const stale = await withTimeout(
+      Location.getLastKnownPositionAsync({ maxAge: 24 * 60 * 60 * 1000 }),
+      2000,
+    );
+    if (stale) return toCoords(stale);
+
+    throw new LocationError(
+      'POSITION_UNAVAILABLE',
+      'Could not get a location fix from your phone. Turn on Location and try again.',
+    );
   },
 
   async reverseGeocode(
@@ -474,7 +504,22 @@ export const LocationService = {
   /** Forward-geocodes free text, preferring Google and falling back on-device. */
   async geocodeAddress(query: string): Promise<ResolvedAddress> {
     const trimmed = query.trim();
+    const attempts = /india/i.test(trimmed) ? [trimmed] : [trimmed, `${trimmed}, India`];
 
+    for (const attempt of attempts) {
+      const resolved = await this.geocodeOnce(attempt);
+      if (resolved) {
+        return { ...resolved, fullAddress: resolved.fullAddress || trimmed };
+      }
+    }
+
+    throw new LocationError(
+      'GEOCODE_FAILED',
+      `Could not find “${trimmed}”. Pin it on the map instead.`,
+    );
+  },
+
+  async geocodeOnce(trimmed: string): Promise<ResolvedAddress | null> {
     try {
       return await forwardGeocodeViaBackend(trimmed);
     } catch {
@@ -522,12 +567,9 @@ export const LocationService = {
         return { ...address, fullAddress: address.fullAddress || trimmed };
       }
     } catch {
-      // Nothing resolvable — reported below.
+      // Nothing resolvable for this attempt.
     }
 
-    throw new LocationError(
-      'GEOCODE_FAILED',
-      `Could not find “${trimmed}”. Try a nearby landmark or pick the spot on the map.`,
-    );
+    return null;
   },
 };

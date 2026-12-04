@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Text, View } from 'react-native';
-import BottomSheet, { BottomSheetBackdrop, BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
+import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 
+import { AppBottomSheet } from '@components/ui/AppBottomSheet';
+import { BottomSheetHeader } from '@components/ui/BottomSheetHeader';
+import { GstAccountCard } from '@components/gst/GstAccountCard';
 import { ScaledPressable } from '@components/ScaledPressable';
-import { VerifiedBadge } from '@components/gst/VerifiedBadge';
-import { borderRadius, theme } from '@constants/theme';
-import { accountToGstDetails, isGstAccountVerified, type GstAccount } from '@/types/gst';
+import { theme } from '@constants/theme';
+import type { GstAccount } from '@/types/gst';
 
 type GstAccountSelectSheetProps = {
   visible: boolean;
@@ -27,128 +26,137 @@ export function GstAccountSelectSheet({
   onAddNew,
   onClose,
 }: GstAccountSelectSheetProps) {
-  const sheetRef = useRef<BottomSheet>(null);
-  const insets = useSafeAreaInsets();
-  const snapPoints = useMemo(() => ['45%', '72%'], []);
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
-    ),
-    [],
-  );
-
-  useEffect(() => {
-    if (!visible) {
-      sheetRef.current?.close();
-      return;
-    }
-    const frame = requestAnimationFrame(() => sheetRef.current?.snapToIndex(0));
-    return () => cancelAnimationFrame(frame);
-  }, [visible]);
+  const isEmpty = accounts.length === 0;
 
   return (
-    <BottomSheet
-      ref={sheetRef}
-      index={-1}
-      snapPoints={snapPoints}
-      enablePanDownToClose
-      backdropComponent={renderBackdrop}
+    <AppBottomSheet
+      visible={visible}
       onClose={onClose}
-      bottomInset={insets.bottom}
-      handleIndicatorStyle={{ backgroundColor: theme.border, width: 44 }}
-      backgroundStyle={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
-      <BottomSheetScrollView
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingBottom: insets.bottom + 24,
-        }}>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: theme.textPrimary, marginBottom: 4 }}>
-          Select GST Account
-        </Text>
-        <Text style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 16 }}>
-          Choose which GSTIN to use for this invoice.
-        </Text>
+      name="gst-account-select"
+      scrollable={!isEmpty && accounts.length > 3}
+      contentContainerStyle={styles.content}>
+      <BottomSheetHeader
+        title="Select GST Account"
+        subtitle="Choose which GSTIN to use for this invoice."
+        onClose={onClose}
+      />
 
-        {accounts.map((account) => {
-          const details = accountToGstDetails(account);
-          const selected = account.id === selectedId;
-          return (
-            <ScaledPressable
+      {isEmpty ? (
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}>
+            <Ionicons name="receipt-outline" size={28} color={theme.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>No GST accounts added yet</Text>
+          <Text style={styles.emptyBody}>
+            Add your business GSTIN to receive eligible GST invoices.
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.list}>
+          {accounts.map((account) => (
+            <GstAccountCard
               key={account.id}
-              onPress={() => onSelect(account.id)}
-              style={{
-                borderRadius: borderRadius.lg,
-                borderWidth: 1.5,
-                borderColor: selected ? theme.primary : theme.border,
-                backgroundColor: selected ? theme.primaryUltraLight : theme.white,
-                padding: 14,
-                marginBottom: 10,
-              }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 12,
-                    backgroundColor: theme.primaryUltraLight,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}>
-                  <Ionicons name="business-outline" size={20} color={theme.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>
-                    {details.businessName || details.gstNumber}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      color: theme.textSecondary,
-                      marginTop: 2,
-                      letterSpacing: 0.8,
-                    }}>
-                    {details.gstNumber}
-                  </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
-                    {isGstAccountVerified(account) ? (
-                      <VerifiedBadge variant="verified" compact label="Verified" />
-                    ) : null}
-                    {account.isDefault ? (
-                      <Text style={{ fontSize: 10, fontWeight: '700', color: theme.primary }}>
-                        Default
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-                {selected ? (
-                  <Ionicons name="checkmark-circle" size={22} color={theme.primary} />
-                ) : (
-                  <Ionicons name="ellipse-outline" size={22} color={theme.border} />
-                )}
-              </View>
-            </ScaledPressable>
-          );
-        })}
+              account={account}
+              selected={account.id === selectedId}
+              showRadio
+              onPress={() => {
+                void Haptics.selectionAsync();
+                onSelect(account.id);
+              }}
+            />
+          ))}
+        </View>
+      )}
 
-        <ScaledPressable
-          onPress={onAddNew}
-          style={{
-            marginTop: 4,
-            borderRadius: borderRadius.lg,
-            borderWidth: 1,
-            borderColor: theme.border,
-            borderStyle: 'dashed',
-            paddingVertical: 14,
-            alignItems: 'center',
-            flexDirection: 'row',
-            justifyContent: 'center',
-            gap: 8,
-          }}>
-          <Ionicons name="add-circle-outline" size={20} color={theme.primary} />
-          <Text style={{ fontSize: 15, fontWeight: '700', color: theme.primary }}>Add GST Account</Text>
-        </ScaledPressable>
-      </BottomSheetScrollView>
-    </BottomSheet>
+      <ScaledPressable
+        onPress={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onAddNew();
+        }}
+        style={styles.addCard}
+        accessibilityRole="button"
+        accessibilityLabel="Add GST Account">
+        <View style={styles.addIcon}>
+          <Ionicons name="add-circle" size={22} color={theme.primary} />
+        </View>
+        <View style={styles.addCopy}>
+          <Text style={styles.addTitle}>Add GST Account</Text>
+          <Text style={styles.addSubtitle}>Verify and save another business GSTIN.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.mediumGray} />
+      </ScaledPressable>
+    </AppBottomSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  addCard: {
+    alignItems: 'center',
+    backgroundColor: theme.primaryUltraLight,
+    borderColor: theme.primary,
+    borderRadius: 16,
+    borderStyle: 'dashed',
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  addCopy: {
+    flex: 1,
+  },
+  addIcon: {
+    alignItems: 'center',
+    backgroundColor: theme.white,
+    borderRadius: 12,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  addSubtitle: {
+    color: theme.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 2,
+  },
+  addTitle: {
+    color: theme.textPrimary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  content: {
+    paddingBottom: 8,
+  },
+  empty: {
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 12,
+  },
+  emptyBody: {
+    color: theme.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+    textAlign: 'center',
+  },
+  emptyIcon: {
+    alignItems: 'center',
+    backgroundColor: theme.primaryUltraLight,
+    borderRadius: 16,
+    height: 56,
+    justifyContent: 'center',
+    marginBottom: 12,
+    width: 56,
+  },
+  emptyTitle: {
+    color: theme.textPrimary,
+    fontSize: 16,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  list: {
+    gap: 10,
+    marginBottom: 12,
+  },
+});

@@ -19,10 +19,18 @@ type GstBusinessInfoProps = {
   data: GstBusinessInfoData;
 };
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({
+  label,
+  value,
+  last,
+}: {
+  label: string;
+  value: string;
+  last?: boolean;
+}) {
   if (!value?.trim()) return null;
   return (
-    <View style={{ marginBottom: 14 }}>
+    <View style={{ marginBottom: last ? 0 : 12 }}>
       <Text
         style={{
           fontSize: 10,
@@ -30,11 +38,11 @@ function DetailRow({ label, value }: { label: string; value: string }) {
           color: theme.textMuted,
           letterSpacing: 0.6,
           textTransform: 'uppercase',
-          marginBottom: 4,
+          marginBottom: 3,
         }}>
         {label}
       </Text>
-      <Text style={{ fontSize: 15, fontWeight: '600', color: theme.textPrimary, lineHeight: 22 }}>
+      <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textPrimary, lineHeight: 20 }}>
         {value}
       </Text>
     </View>
@@ -42,26 +50,38 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 export function GstBusinessInfo({ data }: GstBusinessInfoProps) {
+  const rows: { label: string; value: string }[] = [
+    { label: 'GSTIN', value: data.gstNumber },
+    { label: 'Legal Name', value: data.businessName },
+    { label: 'Trade Name', value: data.tradeName ?? '' },
+    { label: 'Business Type', value: data.businessType ?? '' },
+    {
+      label: 'Registration Status',
+      value: data.registrationStatus ?? data.status ?? 'Verified',
+    },
+    { label: 'Registered Address', value: data.registeredAddress },
+    { label: 'State', value: data.state },
+    { label: 'Registration Date', value: data.registrationDate ?? '' },
+  ].filter((row) => Boolean(row.value?.trim()));
+
   return (
     <View
       style={{
-        borderRadius: borderRadius.lg,
+        borderRadius: borderRadius.xl,
         borderWidth: 1,
         borderColor: theme.border,
         backgroundColor: theme.bgMain,
-        padding: 16,
+        paddingHorizontal: 14,
+        paddingVertical: 14,
       }}>
-      <DetailRow label="GSTIN" value={data.gstNumber} />
-      <DetailRow label="Legal Name" value={data.businessName} />
-      <DetailRow label="Trade Name" value={data.tradeName ?? ''} />
-      <DetailRow label="Business Type" value={data.businessType ?? ''} />
-      <DetailRow
-        label="Registration Status"
-        value={data.registrationStatus ?? data.status ?? 'Verified'}
-      />
-      <DetailRow label="Registered Address" value={data.registeredAddress} />
-      <DetailRow label="State" value={data.state} />
-      <DetailRow label="Registration Date" value={data.registrationDate ?? ''} />
+      {rows.map((row, index) => (
+        <DetailRow
+          key={row.label}
+          label={row.label}
+          value={row.value}
+          last={index === rows.length - 1}
+        />
+      ))}
     </View>
   );
 }

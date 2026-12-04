@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View, Text, ScrollView } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { YellowBackHeader } from '@components/BackHeader';
@@ -57,6 +57,8 @@ export default function RoleSelectionScreen() {
   const selectedRole = useAuthStore((s) => s.selectedRole);
   const setSelectedRole = useAuthStore((s) => s.setSelectedRole);
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
+  const roleAlreadyChosen = useAuthStore((s) => Boolean(s.customer?.roleSelected));
+  const profileCompleted = useAuthStore((s) => Boolean(s.customer?.profileCompleted));
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -82,6 +84,13 @@ export default function RoleSelectionScreen() {
     };
   }, []);
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!roleAlreadyChosen) return;
+      router.replace(profileCompleted ? '/delivery-location' : '/complete-profile');
+    }, [roleAlreadyChosen, profileCompleted]),
+  );
+
   const roles = useMemo(
     () =>
       ROLE_CONFIG.map((role) => ({
@@ -106,8 +115,12 @@ export default function RoleSelectionScreen() {
     setErrorMessage(null);
     try {
       await selectRole(roleId);
+      useAuthStore.setState((state) => ({
+        customer: state.customer ? { ...state.customer, roleSelected: true } : state.customer,
+      }));
       await refreshProfile().catch(() => undefined);
-      router.push('/complete-profile');
+      const profileDone = useAuthStore.getState().customer?.profileCompleted;
+      router.replace(profileDone ? '/delivery-location' : '/complete-profile');
     } catch (error) {
       const apiErr = error as ApiError;
       setErrorMessage(apiErr?.message ?? 'Failed to save role. Please try again.');
@@ -115,6 +128,14 @@ export default function RoleSelectionScreen() {
       setSubmitting(false);
     }
   };
+
+  if (roleAlreadyChosen) {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center bg-primary-light">
+        <ActivityIndicator color="#1A1A1A" />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-primary-light" edges={['top', 'bottom']}>

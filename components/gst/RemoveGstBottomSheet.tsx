@@ -1,10 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Text, View } from 'react-native';
-import BottomSheet, { BottomSheetBackdrop, BottomSheetView } from '@gorhom/bottom-sheet';
-import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
+import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppBottomSheet } from '@components/ui/AppBottomSheet';
 import { ScaledPressable } from '@components/ScaledPressable';
 import { borderRadius, theme } from '@constants/theme';
 
@@ -29,105 +26,93 @@ export function RemoveGstBottomSheet({
   onClose,
   onConfirm,
 }: RemoveGstBottomSheetProps) {
-  const sheetRef = useRef<BottomSheet>(null);
-  const insets = useSafeAreaInsets();
-  const snapPoints = useMemo(() => ['38%'], []);
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
-    ),
-    [],
-  );
-
-  useEffect(() => {
-    if (visible) {
-      sheetRef.current?.snapToIndex(0);
-    } else {
-      sheetRef.current?.close();
-    }
-  }, [visible]);
-
   return (
-    <BottomSheet
-      ref={sheetRef}
-      index={-1}
-      snapPoints={snapPoints}
-      enablePanDownToClose
-      backdropComponent={renderBackdrop}
+    <AppBottomSheet
+      visible={visible}
       onClose={onClose}
-      handleIndicatorStyle={{ backgroundColor: theme.border, width: 44 }}>
-      <BottomSheetView
-        style={{
-          paddingHorizontal: 20,
-          paddingBottom: insets.bottom + 20,
-        }}>
-        <View style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 16 }}>
-          <View
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
-              backgroundColor: `${theme.error}12`,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: 12,
-            }}>
-            <Ionicons name="trash-outline" size={28} color={theme.error} />
-          </View>
-          <Text
-            style={{
-              fontSize: 20,
-              fontWeight: '800',
-              color: theme.textPrimary,
-              textAlign: 'center',
-              marginBottom: 8,
-            }}>
-            {title}
-          </Text>
-          <Text
-            style={{
-              fontSize: 14,
-              color: theme.textSecondary,
-              textAlign: 'center',
-              lineHeight: 21,
-            }}>
-            {message}
-          </Text>
+      name="gst-remove"
+      dismissOnBackdropPress={!isRemoving}
+      enablePanDownToClose={!isRemoving}
+      contentContainerStyle={styles.content}>
+      <View style={styles.hero}>
+        <View style={styles.iconCircle}>
+          <Ionicons name="trash-outline" size={26} color={theme.error} />
         </View>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.message}>{message}</Text>
+      </View>
 
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <ScaledPressable
-            onPress={onClose}
-            style={{
-              flex: 1,
-              borderRadius: borderRadius.lg,
-              borderWidth: 1,
-              borderColor: theme.border,
-              paddingVertical: 15,
-              alignItems: 'center',
-            }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: theme.textSecondary }}>
-              {cancelLabel}
-            </Text>
-          </ScaledPressable>
-          <ScaledPressable
-            onPress={onConfirm}
-            disabled={isRemoving}
-            style={{
-              flex: 1,
-              borderRadius: borderRadius.lg,
-              backgroundColor: theme.error,
-              paddingVertical: 15,
-              alignItems: 'center',
-              opacity: isRemoving ? 0.7 : 1,
-            }}>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: theme.white }}>
-              {isRemoving ? 'Removing…' : confirmLabel}
-            </Text>
-          </ScaledPressable>
-        </View>
-      </BottomSheetView>
-    </BottomSheet>
+      <ScaledPressable
+        onPress={onConfirm}
+        disabled={isRemoving}
+        style={[styles.dangerBtn, isRemoving && styles.disabled]}>
+        <Text style={styles.dangerText}>{confirmLabel}</Text>
+      </ScaledPressable>
+      <ScaledPressable
+        onPress={onClose}
+        disabled={isRemoving}
+        style={styles.cancelBtn}>
+        <Text style={styles.cancelText}>{cancelLabel}</Text>
+      </ScaledPressable>
+    </AppBottomSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  cancelBtn: {
+    alignItems: 'center',
+    borderColor: theme.border,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    paddingVertical: 14,
+  },
+  cancelText: {
+    color: theme.textSecondary,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  content: {
+    paddingBottom: 8,
+  },
+  dangerBtn: {
+    alignItems: 'center',
+    backgroundColor: theme.error,
+    borderRadius: borderRadius.lg,
+    marginBottom: 10,
+    paddingVertical: 14,
+  },
+  dangerText: {
+    color: theme.white,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  disabled: {
+    opacity: 0.7,
+  },
+  hero: {
+    alignItems: 'center',
+    paddingBottom: 16,
+  },
+  iconCircle: {
+    alignItems: 'center',
+    backgroundColor: `${theme.error}12`,
+    borderRadius: 28,
+    height: 56,
+    justifyContent: 'center',
+    marginBottom: 12,
+    width: 56,
+  },
+  message: {
+    color: theme.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  title: {
+    color: theme.textPrimary,
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+});
