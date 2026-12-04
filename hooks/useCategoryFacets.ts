@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { fetchCategoryFacets } from '@services/categoryService';
@@ -152,23 +152,45 @@ function brandRailFromProducts(products: Product[]): CategoryRailItem[] {
   });
 }
 
+interface BrandImageCache {
+  logoUrl: string | null;
+  productImageUrl: string | null;
+}
+
+/** Merge newly seen brand images into a cache that only grows (never clears). */
+function rememberBrandImages(
+  cache: Map<string, BrandImageCache>,
+  products: Product[],
+): void {
+  for (const brand of collectBrands(products)) {
+    const key = brandKey(brand.value);
+    const existing = cache.get(key);
+    cache.set(key, {
+      logoUrl: existing?.logoUrl ?? brand.logoUrl,
+      productImageUrl: existing?.productImageUrl ?? brand.productImageUrl,
+    });
+  }
+}
+
 function enrichFacetBrands(
   facets: ApiCategoryFacets,
-  products: Product[],
+  brandImages: Map<string, BrandImageCache>,
 ): CategoryRailItem[] {
-  const fromProducts = collectBrands(products);
-  const byKey = new Map(fromProducts.map((brand) => [brandKey(brand.value), brand]));
-
   return facets.brands.map((facet) => {
-    const extra = byKey.get(brandKey(facet.value)) ?? byKey.get(brandKey(facet.label));
-    const logoUrl = pickHttps(facet.imageUrl) ?? extra?.logoUrl ?? null;
-    const imageUrl = logoUrl ?? extra?.productImageUrl ?? null;
+    const extra =
+      brandImages.get(brandKey(facet.value)) ??
+      brandImages.get(brandKey(facet.label));
+    const logoUrl = extra?.logoUrl ?? null;
+    const facetImage = pickHttps(facet.imageUrl);
+    const productImage = extra?.productImageUrl ?? null;
+    const imageUrl = logoUrl ?? facetImage ?? productImage ?? null;
     return {
       key: `brand:${facet.value}`,
       kind: 'brand' as const,
       value: facet.value,
       label: facet.label,
       imageUrl,
+      // Known logos stay contained; pack-shot fallbacks fill the circle.
       imageFit: logoUrl ? ('contain' as const) : ('cover' as const),
       productCount: facet.productCount,
     };
@@ -221,8 +243,19 @@ export function useCategoryFacets(
   const facets = facetsQuery.data ?? undefined;
   const category = categoryQuery.data;
 
+  // Persist brand thumbs across rail selections so scoping the product list
+  // to one brand does not wipe images for the other brands in the rail.
+  const brandImageCacheRef = useRef<Map<string, BrandImageCache>>(new Map());
+  const brandImageCacheCategoryRef = useRef<string | undefined>(undefined);
+  if (brandImageCacheCategoryRef.current !== categoryIdOrSlug) {
+    brandImageCacheCategoryRef.current = categoryIdOrSlug;
+    brandImageCacheRef.current = new Map();
+  }
+
   const rail = useMemo<CategoryRailItem[]>(() => {
     if (!categoryIdOrSlug) return [];
+
+    rememberBrandImages(brandImageCacheRef.current, products);
 
     const allImage =
       pickHttps(facets?.category.imageUrl) ??
@@ -244,7 +277,7 @@ export function useCategoryFacets(
 
     const brands =
       facets && facets.brands.length > 0
-        ? enrichFacetBrands(facets, products)
+        ? enrichFacetBrands(facets, brandImageCacheRef.current)
         : brandRailFromProducts(products);
 
     const productTypes =

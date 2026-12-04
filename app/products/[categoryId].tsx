@@ -185,7 +185,7 @@ export default function ProductListingScreen() {
   const {
     rail: displayRail,
     refresh: refreshRail,
-  } = useCategoryFacets(slug, hasServerFacets ? [] : products, {
+  } = useCategoryFacets(slug, products, {
     totalProducts: total,
     enabled: Boolean(slug),
   });
