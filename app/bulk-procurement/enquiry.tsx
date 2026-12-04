@@ -240,6 +240,7 @@ export default function BulkEnquiryScreen() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const idempotencyKeyRef = useRef<string | null>(null);
   const [unitPickerSlug, setUnitPickerSlug] = useState<string | null>(null);
   const [addressMode, setAddressMode] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -769,7 +770,16 @@ export default function BulkEnquiryScreen() {
 
     void (async () => {
       try {
-        const created = await submitEnquiry(buildPayload());
+        if (!idempotencyKeyRef.current) {
+          idempotencyKeyRef.current =
+            typeof globalThis.crypto?.randomUUID === 'function'
+              ? globalThis.crypto.randomUUID()
+              : `bulk-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+        }
+        const created = await submitEnquiry(
+          buildPayload(),
+          idempotencyKeyRef.current,
+        );
         await AsyncStorage.removeItem(DRAFT_KEY);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         router.replace(

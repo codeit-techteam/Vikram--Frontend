@@ -55,7 +55,7 @@ export default function BulkEnquirySuccessScreen() {
               textAlign: 'center',
               marginBottom: 10,
             }}>
-            Enquiry Submitted Successfully
+            Your Bulk Procurement enquiry has been submitted successfully.
           </Text>
 
           {enquiryNumber ? (
@@ -88,7 +88,9 @@ export default function BulkEnquirySuccessScreen() {
               marginBottom: 28,
               paddingHorizontal: 12,
             }}>
-            Our procurement team will contact you shortly.
+            {enquiryNumber
+              ? `Enquiry ID ${enquiryNumber}. The Bajriwala procurement team will contact you.`
+              : 'The Bajriwala procurement team will contact you.'}
           </Text>
 
           <TouchableOpacity

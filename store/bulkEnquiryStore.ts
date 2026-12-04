@@ -13,7 +13,7 @@ interface BulkEnquiryState {
   isSubmitting: boolean;
   isLoading: boolean;
   error: string | null;
-  submitEnquiry: (payload: CreateBulkEnquiryPayload) => Promise<BulkEnquiry>;
+  submitEnquiry: (payload: CreateBulkEnquiryPayload, idempotencyKey?: string) => Promise<BulkEnquiry>;
   loadEnquiries: (params?: { page?: number; limit?: number }) => Promise<void>;
   loadEnquiryById: (id: string) => Promise<BulkEnquiry>;
   cancelEnquiry: (id: string) => Promise<BulkEnquiry>;
@@ -43,10 +43,10 @@ export const useBulkEnquiryStore = create<BulkEnquiryState>((set) => ({
   isLoading: false,
   error: null,
 
-  submitEnquiry: async (payload) => {
+  submitEnquiry: async (payload, idempotencyKey) => {
     set({ isSubmitting: true, error: null });
     try {
-      const created = await bulkApi.create(payload);
+      const created = await bulkApi.create(payload, idempotencyKey);
       set((state) => ({
         enquiries: [
           created,

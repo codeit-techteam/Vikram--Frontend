@@ -169,8 +169,15 @@ export const bulkApi = {
     return data.data;
   },
 
-  create: async (payload: CreateBulkEnquiryPayload): Promise<BulkEnquiry> => {
-    const { data } = await api.post<ApiResponse<BulkEnquiry>>('/bulk', payload);
+  create: async (
+    payload: CreateBulkEnquiryPayload,
+    idempotencyKey?: string,
+  ): Promise<BulkEnquiry> => {
+    const { data } = await api.post<ApiResponse<BulkEnquiry>>('/bulk', payload, {
+      headers: idempotencyKey
+        ? { 'Idempotency-Key': idempotencyKey }
+        : undefined,
+    });
     return data.data;
   },
 
