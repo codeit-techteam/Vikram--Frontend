@@ -63,6 +63,8 @@ import {
 } from '@services/api';
 import { placeOrder } from '@services/orders.api';
 import {
+  assertLiveRazorpayForProduction,
+  assertLiveRazorpayKey,
   cancelRazorpayPayment,
   createRazorpayOrder,
   readPaymentApiError,
@@ -1042,6 +1044,8 @@ export default function CheckoutScreen() {
       return;
     }
 
+    assertLiveRazorpayKey(session.keyId);
+
     await savePendingPayment({
       internalOrderId: session.internalOrderId,
       orderNumber: session.orderNumber,
@@ -1188,6 +1192,7 @@ export default function CheckoutScreen() {
       });
 
       if (isOnline) {
+        await assertLiveRazorpayForProduction();
         const onlinePayload = {
           addressId: selectedSite.id,
           notes: remark,

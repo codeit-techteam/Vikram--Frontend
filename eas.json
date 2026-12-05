@@ -29,9 +29,25 @@
       }
     },
     "production": {
-      "autoIncrement": true,
+      "distribution": "store",
       "environment": "production",
+      "channel": "production",
       "android": {
+        "buildType": "app-bundle",
+        "autoIncrement": "versionCode",
+        "credentialsSource": "remote"
+      },
+      "ios": {
+        "credentialsSource": "remote"
+      }
+    },
+    "production-apk": {
+      "distribution": "internal",
+      "environment": "production",
+      "channel": "production",
+      "android": {
+        "buildType": "apk",
+        "autoIncrement": false,
         "credentialsSource": "remote"
       },
       "ios": {

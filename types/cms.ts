@@ -145,6 +145,7 @@ export interface CmsEmergencyBanner {
   imageUrl: string | null;
   linkUrl: string | null;
   linkTarget: string | null;
+  linkType?: string | null;
   dismissible: boolean;
 }
 

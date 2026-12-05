@@ -137,6 +137,39 @@ type CreateRazorpayOrderPayload = {
   idempotencyKey?: string;
 };
 
+const isProductionApp = process.env.EXPO_PUBLIC_APP_ENV === 'production';
+
+/** Thrown when a production binary would open Razorpay test mode. */
+export class ProductionPaymentConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ProductionPaymentConfigError';
+  }
+}
+
+/**
+ * Production builds must talk to a live Razorpay account.
+ * The key secret stays on the server; this only checks the public mode and key id.
+ */
+export async function assertLiveRazorpayForProduction(): Promise<void> {
+  if (!isProductionApp) return;
+  const config = await getRazorpayConfig();
+  if (!config.enabled || config.mode !== 'live') {
+    throw new ProductionPaymentConfigError(
+      'Online payment is unavailable. The payment gateway is not configured for live charges.',
+    );
+  }
+}
+
+export function assertLiveRazorpayKey(keyId: string | null | undefined): void {
+  if (!isProductionApp) return;
+  if (!keyId || keyId.startsWith('rzp_test_')) {
+    throw new ProductionPaymentConfigError(
+      'Online payment is unavailable. A live payment key is required.',
+    );
+  }
+}
+
 export async function getRazorpayConfig(): Promise<RazorpayPublicConfig> {
   try {
     const { data } = await api.get<ApiResponse<RazorpayPublicConfig>>(

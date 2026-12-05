@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from '@components/BrandLogo';
 import { ScaledPressable } from '@components/ScaledPressable';
 import { ExpoVideoPlayer } from '@components/video/ExpoVideoPlayer';
-import type { ProductMediaItem } from '@types/catalog';
+import type { ProductMediaItem } from '@/types/catalog';
 import { isProductVideoUrl, mediaSource } from '@utils/media';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -65,7 +65,7 @@ function buildSlides(
 ): ProductGallerySlide[] {
   if (media?.length) {
     return media
-      .map((item, index) => {
+      .map((item, index): ProductGallerySlide | null => {
         const isVideo =
           item.type === 'VIDEO' || isProductVideoUrl(item.url);
         if (isVideo) {

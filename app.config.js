@@ -30,8 +30,26 @@ function assertRequiredEnv() {
   if (missing.length) {
     throw new Error(
       `[app.config] Missing required EAS env for this build: ${missing.join(', ')}. ` +
-        `Set them with: eas env:create --environment preview --name NAME --value "..." --visibility plaintext|sensitive`,
+        `Set them with: eas env:create --environment production --name NAME --value "..." --visibility plaintext|sensitive`,
     );
+  }
+
+  const profile = process.env.EAS_BUILD_PROFILE || '';
+  const isProductionProfile = profile === 'production' || profile === 'production-apk';
+  if (!isProductionProfile) return;
+
+  const problems = [];
+  if (expoPublicAppEnv !== 'production') {
+    problems.push(`EXPO_PUBLIC_APP_ENV must be "production" (received "${expoPublicAppEnv}")`);
+  }
+  if (!/^https:\/\//i.test(expoPublicApiUrl)) {
+    problems.push('EXPO_PUBLIC_API_URL must be an https URL');
+  }
+  if (/localhost|127\.0\.0\.1|10\.0\.2\.2/i.test(expoPublicApiUrl)) {
+    problems.push('EXPO_PUBLIC_API_URL must not point at a local development server');
+  }
+  if (problems.length) {
+    throw new Error(`[app.config] Production build refused: ${problems.join('; ')}.`);
   }
 }
 

@@ -204,7 +204,10 @@ function applySectionLabels(items: CategoryRailItem[]): CategoryRailItem[] {
   const groupCount = Number(hasSubs) + Number(hasBrands) + Number(hasTypes);
   if (groupCount < 2) return items;
 
-  const next = items.map((item) => ({ ...item, sectionLabel: undefined }));
+  const next: CategoryRailItem[] = items.map((item) => ({
+    ...item,
+    sectionLabel: undefined,
+  }));
   const firstSub = next.find((item) => item.kind === 'subcategory');
   const firstBrand = next.find((item) => item.kind === 'brand');
   const firstType = next.find((item) => item.kind === 'productType');

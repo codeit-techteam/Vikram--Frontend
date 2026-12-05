@@ -9,6 +9,7 @@ const STATUS_RANK: Record<OrderStatus, number> = {
   packed: 40,
   ready_for_dispatch: 50,
   out_for_delivery: 60,
+  reschedule_requested: 65,
   delivered: 100,
   cancelled: 100,
   payment_failed: 100,

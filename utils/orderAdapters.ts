@@ -465,9 +465,9 @@ export function normalizeApiOrder(raw: Record<string, unknown>): Order {
           : raw.paymentMethodLabel
             ? String(raw.paymentMethodLabel)
             : paymentMethod,
-    transactionId:
-      (raw.transactionId && String(raw.transactionId)) ||
-      (payment.providerPaymentId ? String(payment.providerPaymentId) : undefined),
+    transactionId: [raw.transactionId, payment.providerPaymentId]
+      .map((value) => (value == null ? '' : String(value).trim()))
+      .find((value) => value.length > 0),
     shippingAddress: {
       name: String(addressRaw.name ?? customer.fullName ?? addressRaw.label ?? ''),
       phone: String(addressRaw.phone ?? customer.phone ?? ''),
