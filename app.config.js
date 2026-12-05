@@ -60,7 +60,7 @@ const expoConfig = {
   name: 'Bajriwala',
   slug: 'bajriwala',
   owner: OWNER,
-  version: '1.0.5',
+  version: '1.0.6',
   orientation: 'portrait',
   icon: './assets/icon-ivory.png',
   scheme: 'bajriwala',
