@@ -156,7 +156,9 @@ export async function assertLiveRazorpayForProduction(): Promise<void> {
   const config = await getRazorpayConfig();
   if (!config.enabled || config.mode !== 'live') {
     throw new ProductionPaymentConfigError(
-      'Online payment is unavailable. The payment gateway is not configured for live charges.',
+      config.mode === 'test'
+        ? 'Online payment is unavailable. The payment gateway is still in test mode.'
+        : 'Online payment is unavailable. The payment gateway is not configured for live charges.',
     );
   }
 }
